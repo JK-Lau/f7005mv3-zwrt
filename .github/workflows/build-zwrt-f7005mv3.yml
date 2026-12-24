@@ -1,8 +1,8 @@
-name: 编译 ZWRT F7005MV3（每日同步 / Vantage / 发行 Release）
+name: 编译 ZWRT F7005MV3（每周六同步 / Vantage / 发行 Release）
 
 on:
   schedule:
-    - cron: '44 20 * * *'   # 每天凌晨 04:44（北京时间，UTC+8）
+    - cron: '44 20 * * 5'   # 每周六凌晨 04:44（北京时间；UTC 周五 20:44）
   workflow_dispatch:
     inputs:
       upstream_ref:
