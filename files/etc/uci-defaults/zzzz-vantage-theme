@@ -1,0 +1,6 @@
+#!/bin/sh
+# 首次启动强制默认使用 Vantage 主题（排序晚于 30_luci-theme-design 与 30_luci-theme-vantage）
+# Design 主题仍随固件打包，可在 LuCI「系统 → 系统 → 语言和界面」中随时切换。
+uci -q set luci.main.mediaurlbase='/luci-static/vantage'
+uci -q commit luci
+exit 0
