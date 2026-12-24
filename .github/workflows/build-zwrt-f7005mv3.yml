@@ -305,6 +305,8 @@ jobs:
             echo "[i] 无日志变更"
           else
             git commit -m "chore: update changelog for ${UPSTREAM_SHORT} (${STAMP})"
+            git fetch origin "${{ github.ref_name }}"
+            git rebase "origin/${{ github.ref_name }}" || { git rebase --abort; echo "::error::rebase failed"; exit 1; }
             git push origin "HEAD:${{ github.ref_name }}"
           fi
 
