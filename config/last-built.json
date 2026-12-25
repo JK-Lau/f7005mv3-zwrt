@@ -1,8 +1,8 @@
 {
-  "upstream_sha": "d8a351989e376e74d902a79430b51c3d828ba9c9",
-  "upstream_short": "d8a3519",
+  "upstream_sha": "f12059ad47530a5c5143e840709e780cfb5a37b4",
+  "upstream_short": "f12059a",
   "vantage_sha": "ddccdf3108eebf44edc9e320734b8a24f5a98160",
   "vantage_short": "ddccdf3",
-  "built_at": "2026-12-25T01:08:08+08:00",
-  "version": "SNAPSHOT-d8a3519-261224-2324"
+  "built_at": "2026-12-26T07:05:08+08:00",
+  "version": "SNAPSHOT-f12059a-261226-0519"
 }
