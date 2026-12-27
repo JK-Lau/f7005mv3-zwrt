@@ -115,14 +115,16 @@ jobs:
           echo "[i] 上游: ${UPSTREAM_REPO}@${ref} -> ${sha}"
           echo "[i] HEAD: ${short} ${msg}"
 
-      - name: 追加 Vantage / Carbon / MaoFan 主题 feeds 与首启主题脚本
+      - name: 追加 Vantage / MaoFan feeds、克隆 Carbon 与首启主题脚本
         run: |
           set -euo pipefail
           cd "$BUILD_DIR/repo"
           cp feeds.conf.default feeds.conf
           echo "src-git vantage ${VANTAGE_REPO}" >> feeds.conf
-          echo "src-git carbon ${CARBON_REPO}" >> feeds.conf
           echo "src-git maofan ${MAOFAN_REPO}" >> feeds.conf
+          # Carbon 的 Makefile 在仓库根目录，不能直接作为 src-git feed，
+          # 需克隆到 package/ 下由 buildroot 识别
+          git clone --depth=1 "${CARBON_REPO}" "$BUILD_DIR/repo/package/luci-theme-carbon"
           cp -v "$GITHUB_WORKSPACE/cfg/config/plugins.conf" plugins.conf
           mkdir -p files/etc/uci-defaults
           cp -v "$GITHUB_WORKSPACE/cfg/files/etc/uci-defaults/zzzz-carbon-theme" files/etc/uci-defaults/
@@ -153,7 +155,7 @@ jobs:
             luci-app-vantage-tailscale luci-app-vantage-traffic luci-app-vantage-updater; do
             [ -e "package/feeds/vantage/$p" ] || { echo "::error::Vantage feed 缺少源码包: $p"; exit 1; }
           done
-          [ -e "package/feeds/carbon/luci-theme-carbon" ] || { echo "::error::Carbon feed 缺少源码包: luci-theme-carbon"; exit 1; }
+          [ -f "package/luci-theme-carbon/Makefile" ] || { echo "::error::Carbon 主题未克隆到 package/luci-theme-carbon"; exit 1; }
           for p in luci-theme-maofan luci-app-maofan maofan-data maofan-stun; do
             [ -e "package/feeds/maofan/$p" ] || { echo "::error::MaoFan feed 缺少源码包: $p"; exit 1; }
           done
@@ -178,7 +180,7 @@ jobs:
         id: carbon
         run: |
           set -euo pipefail
-          cd "$BUILD_DIR/repo/feeds/carbon"
+          cd "$BUILD_DIR/repo/package/luci-theme-carbon"
           sha=$(git rev-parse HEAD)
           short=$(git rev-parse --short HEAD)
           date=$(git log -1 --pretty='%cs')
@@ -188,6 +190,7 @@ jobs:
           echo "CARBON_SHA=${sha}" >> "$GITHUB_ENV"
           echo "CARBON_SHORT=${short}" >> "$GITHUB_ENV"
           echo "[i] Carbon 主题: ${CARBON_GH_REPO}@${short} (${date}) ${msg}"
+          rm -rf "$BUILD_DIR/repo/package/luci-theme-carbon/.git"
 
       - name: 记录 MaoFan 主题版本
         id: maofan

@@ -6,10 +6,10 @@
 
 ## 构建内容
 
-- 源码：[`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 最新提交，仅追加 Vantage / Carbon / MaoFan feeds 与本机主题清单；不使用编译缓存，每次重新全量编译。
+- 源码：[`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 最新提交，仅追加 Vantage / MaoFan feeds、克隆 Carbon 与本机主题清单；不使用编译缓存，每次重新全量编译。
 - 机型：`zte_f7005mv3`（ZX279133）；其余包保持上游默认。
 - 主题：默认 **Carbon**，预留 **Design** / **Vantage** / **MaoFan**；其余主题已移除，仅 `luci-theme-bootstrap` 因上游 `luci → luci-light` 强制依赖而保留（非默认）。首启脚本 `files/etc/uci-defaults/zzzz-carbon-theme` 固定默认主题，可在 LuCI「系统 → 系统 → 语言和界面」切换（或 SSH `uci set luci.main.mediaurlbase='/luci-static/design'` / `'/luci-static/vantage'` / `'/luci-static/maofan'` 后 `uci commit luci`）。
-- Carbon 打包自 [`mrjoechen/luci-theme-carbon`](https://github.com/mrjoechen/luci-theme-carbon)（feed 方式，跟随最新 `main`）：`luci-theme-carbon` + 简体中文语言包 `luci-i18n-carbon-zh-cn`；自带安装脚本会被 `zzzz-carbon-theme` 覆盖，保持 Carbon 默认。
+- Carbon 打包自 [`mrjoechen/luci-theme-carbon`](https://github.com/mrjoechen/luci-theme-carbon)（其 Makefile 在仓库根目录，直接克隆到 `package/luci-theme-carbon/`，跟随最新 `main`）：`luci-theme-carbon` + 简体中文语言包 `luci-i18n-carbon-zh-cn`；自带安装脚本会被 `zzzz-carbon-theme` 覆盖，保持 Carbon 默认。
 - Vantage 打包自 [`anothaDev/luci-theme-vantage`](https://github.com/anothaDev/luci-theme-vantage)（feed 方式），含全部 6 个主包 + 6 个简体中文语言包：
 
 | 类别 | 包 |
