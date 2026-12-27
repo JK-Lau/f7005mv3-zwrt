@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate Release notes + append CHANGELOG.md from upstream commits (ZWRT and
-Vantage theme) since the last successful build. Only Python stdlib is required.
+"""Generate Release notes + append CHANGELOG.md from upstream commits (ZWRT,
+Vantage, Carbon and MaoFan themes) since the last successful build.
+Only Python stdlib is required.
 """
 import datetime
 import json
@@ -44,16 +45,49 @@ def commit_lines(commits):
             for c in commits]
 
 
+def section_lines(title, commits, prev_sha, cur_short, url, prev_equal):
+    lines = ["", f"### {title}", ""]
+    if commits:
+        lines += [f"（{prev_sha[:12]} → {cur_short}，{len(commits)} 条提交）", ""] + commit_lines(commits)
+        if url:
+            lines += ["", f"[完整对比]({url})"]
+    elif prev_equal:
+        lines.append("与上次构建的提交一致，无新增提交。")
+    else:
+        lines.append("首次记录本次构建的基线。")
+    return lines
+
+
+def summary_lines(title, commits, prev_sha, cur_short, url, prev_equal):
+    lines = [f"**{title}**", ""]
+    if commits:
+        lines += [f"- `{prev_sha[:12]}` → `{cur_short}`（{len(commits)} 条提交）"]
+        if url:
+            lines += [f"- [完整对比]({url})"]
+    elif prev_equal:
+        lines.append("- 与上次构建一致，无新增提交。")
+    else:
+        lines.append("- 首次记录构建基线。")
+    lines.append("")
+    return lines
+
+
 def main():
     token = os.environ.get("GH_TOKEN", "")
     upstream = os.environ.get("UPSTREAM_REPO", "fxfall/ZWRT")
     vantage_repo = os.environ.get("VANTAGE_GH_REPO", "anothaDev/luci-theme-vantage")
+    carbon_repo = os.environ.get("CARBON_GH_REPO", "mrjoechen/luci-theme-carbon")
+    maofan_repo = os.environ.get("MAOFAN_GH_REPO", "huladabang/luci-theme-maofan")
     cur_sha = os.environ["UPSTREAM_SHA"]
     short = os.environ["UPSTREAM_SHORT"]
     up_date = os.environ.get("UPSTREAM_DATE", "")
     up_msg = os.environ.get("UPSTREAM_MSG", "")
     v_sha = os.environ.get("VANTAGE_SHA", "")
     v_short = os.environ.get("VANTAGE_SHORT", "")
+    c_sha = os.environ.get("CARBON_SHA", "")
+    c_short = os.environ.get("CARBON_SHORT", "")
+    m_sha = os.environ.get("MAOFAN_SHA", "")
+    m_short = os.environ.get("MAOFAN_SHORT", "")
     stamp = os.environ.get("STAMP", "")
     version = os.environ.get("VERSION", "")
 
@@ -61,47 +95,37 @@ def main():
     build_time = now_cn.strftime("%Y-%m-%d %H:%M")
     date_cn = now_cn.strftime("%Y-%m-%d")
 
-    prev_sha, prev_v_sha = "", ""
+    prev_sha, prev_v_sha, prev_c_sha, prev_m_sha = "", "", "", ""
     if os.path.exists(LAST_BUILT_PATH):
         try:
             state = json.load(open(LAST_BUILT_PATH, encoding="utf-8"))
             prev_sha = state.get("upstream_sha", "")
             prev_v_sha = state.get("vantage_sha", "")
+            prev_c_sha = state.get("carbon_sha", "")
+            prev_m_sha = state.get("maofan_sha", "")
         except Exception as e:
             print(f"[warn] 读取 last-built.json 失败: {e}")
 
     zwrt_commits, zwrt_url = get_commits(upstream, prev_sha, cur_sha, token, "ZWRT 上游")
     v_commits, v_url = get_commits(vantage_repo, prev_v_sha, v_sha, token, "Vantage 主题")
+    c_commits, c_url = get_commits(carbon_repo, prev_c_sha, c_sha, token, "Carbon 主题")
+    m_commits, m_url = get_commits(maofan_repo, prev_m_sha, m_sha, token, "MaoFan 主题")
 
     notes = [
         f"## ZWRT · ZTE F7005MV3（{build_time} 北京时间）",
         "",
         f"- 上游：`{upstream}@{short}`（{up_date}）— {up_msg}",
-        f"- 主题：`{vantage_repo}@{v_short}`（Vantage 默认 + 全部附属应用 + 简体中文，Design 预留）",
+        f"- 主题：Carbon `@{c_short}`（默认），`{vantage_repo}@{v_short}`（含全部附属应用 + 简体中文），"
+        f"`{maofan_repo}@{m_short}`，Design 预留",
         f"- 固件版本：`{version}`",
-        "",
-        "### ZWRT 上游更新日志",
-        "",
     ]
-    if zwrt_commits:
-        notes += [f"（{prev_sha[:12]} → {short}，{len(zwrt_commits)} 条提交）", ""] + commit_lines(zwrt_commits)
-        if zwrt_url:
-            notes += ["", f"[完整对比]({zwrt_url})"]
-    elif prev_sha == cur_sha:
-        notes.append("与上次构建的上游提交一致，无新增提交。")
-    else:
-        notes.append("首次记录本次构建的上游基线。")
-
-    notes += ["", "### Vantage 主题更新日志", ""]
-    if v_commits:
-        notes += [f"（{prev_v_sha[:12]} → {v_short}，{len(v_commits)} 条提交）", ""] + commit_lines(v_commits)
-        if v_url:
-            notes += ["", f"[完整对比]({v_url})"]
-    elif prev_v_sha == v_sha and prev_v_sha:
-        notes.append("与上次构建的主题提交一致，无新增提交。")
-    else:
-        notes.append("首次记录本次构建的主题基线。")
-
+    notes += section_lines("ZWRT 上游更新日志", zwrt_commits, prev_sha, short, zwrt_url, prev_sha == cur_sha)
+    notes += section_lines("Vantage 主题更新日志", v_commits, prev_v_sha, v_short, v_url,
+                           bool(prev_v_sha) and prev_v_sha == v_sha)
+    notes += section_lines("Carbon 主题更新日志", c_commits, prev_c_sha, c_short, c_url,
+                           bool(prev_c_sha) and prev_c_sha == c_sha)
+    notes += section_lines("MaoFan 主题更新日志", m_commits, prev_m_sha, m_short, m_url,
+                           bool(prev_m_sha) and prev_m_sha == m_sha)
     notes += [
         "",
         "### 固件文件",
@@ -114,28 +138,24 @@ def main():
         f.write("\n".join(notes))
 
     # 追加到仓库 CHANGELOG.md（倒序，最新在上）
-    entry = f"## {date_cn} · `{short}` / Vantage `{v_short}` · {version}\n\n"
-    entry += "**ZWRT 上游**\n\n"
-    if zwrt_commits:
-        entry += "\n".join(f"- `{c['sha'][:7]}` {c['commit']['message'].splitlines()[0]}" for c in zwrt_commits) + "\n"
-    elif prev_sha == cur_sha:
-        entry += "- 与上次构建一致，无新增提交。\n"
-    else:
-        entry += "- 首次记录构建基线。\n"
-    entry += "\n**Vantage 主题**\n\n"
-    if v_commits:
-        entry += "\n".join(f"- `{c['sha'][:7]}` {c['commit']['message'].splitlines()[0]}" for c in v_commits) + "\n"
-    elif prev_v_sha == v_sha and prev_v_sha:
-        entry += "- 与上次构建一致，无新增提交。\n"
-    else:
-        entry += "- 首次记录构建基线。\n"
-    entry += "\n"
+    entry = (f"## {date_cn} · `{short}` / Carbon `{c_short}` / Vantage `{v_short}` / "
+             f"MaoFan `{m_short}` · {version}\n\n")
+    entry += "".join(summary_lines("ZWRT 上游", zwrt_commits, prev_sha, short, zwrt_url, prev_sha == cur_sha))
+    entry += "".join(summary_lines("Vantage 主题", v_commits, prev_v_sha, v_short, v_url,
+                                   bool(prev_v_sha) and prev_v_sha == v_sha))
+    entry += "".join(summary_lines("Carbon 主题", c_commits, prev_c_sha, c_short, c_url,
+                                   bool(prev_c_sha) and prev_c_sha == c_sha))
+    entry += "".join(summary_lines("MaoFan 主题", m_commits, prev_m_sha, m_short, m_url,
+                                   bool(prev_m_sha) and prev_m_sha == m_sha))
 
     old = ""
     if os.path.exists(CHANGELOG_PATH):
         old = open(CHANGELOG_PATH, encoding="utf-8").read()
     if "# 更新日志" not in old:
-        old = "# 更新日志\n\n> 自动记录每日构建对应的 `fxfall/ZWRT` 上游与 `anothaDev/luci-theme-vantage` 主题提交变更。\n\n" + old
+        old = (
+            "# 更新日志\n\n> 自动记录每周六构建对应的 `fxfall/ZWRT` 上游、`mrjoechen/luci-theme-carbon`、"
+            "`anothaDev/luci-theme-vantage` 与 `huladabang/luci-theme-maofan` 主题提交变更。\n\n" + old
+        )
     intro, sections, cur = [], [], None
     for line in old.splitlines():
         if line.startswith("## "):
@@ -159,6 +179,10 @@ def main():
         "upstream_short": short,
         "vantage_sha": v_sha,
         "vantage_short": v_short,
+        "carbon_sha": c_sha,
+        "carbon_short": c_short,
+        "maofan_sha": m_sha,
+        "maofan_short": m_short,
         "built_at": now_cn.strftime("%Y-%m-%dT%H:%M:%S+08:00"),
         "version": version,
     }

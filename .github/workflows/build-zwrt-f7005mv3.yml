@@ -1,4 +1,4 @@
-name: 编译 ZWRT F7005MV3（每周六同步 / Vantage / 发行 Release）
+name: 编译 ZWRT F7005MV3（每周六同步 / Carbon / 发行 Release）
 
 on:
   schedule:
@@ -40,6 +40,10 @@ env:
   UPSTREAM_REPO: fxfall/ZWRT
   VANTAGE_REPO: https://github.com/anothaDev/luci-theme-vantage.git
   VANTAGE_GH_REPO: anothaDev/luci-theme-vantage
+  CARBON_REPO: https://github.com/mrjoechen/luci-theme-carbon.git
+  CARBON_GH_REPO: mrjoechen/luci-theme-carbon
+  MAOFAN_REPO: https://github.com/huladabang/luci-theme-maofan.git
+  MAOFAN_GH_REPO: huladabang/luci-theme-maofan
   TZ: Asia/Shanghai
   CREATE_RELEASE: ${{ github.event_name != 'workflow_dispatch' || inputs.create_release }}
   CHECK_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.check_only }}
@@ -111,16 +115,18 @@ jobs:
           echo "[i] 上游: ${UPSTREAM_REPO}@${ref} -> ${sha}"
           echo "[i] HEAD: ${short} ${msg}"
 
-      - name: 追加 Vantage 主题 feed 与首启主题脚本
+      - name: 追加 Vantage / Carbon / MaoFan 主题 feeds 与首启主题脚本
         run: |
           set -euo pipefail
           cd "$BUILD_DIR/repo"
           cp feeds.conf.default feeds.conf
           echo "src-git vantage ${VANTAGE_REPO}" >> feeds.conf
+          echo "src-git carbon ${CARBON_REPO}" >> feeds.conf
+          echo "src-git maofan ${MAOFAN_REPO}" >> feeds.conf
           cp -v "$GITHUB_WORKSPACE/cfg/config/plugins.conf" plugins.conf
           mkdir -p files/etc/uci-defaults
-          cp -v "$GITHUB_WORKSPACE/cfg/files/etc/uci-defaults/zzzz-vantage-theme" files/etc/uci-defaults/
-          chmod +x files/etc/uci-defaults/zzzz-vantage-theme
+          cp -v "$GITHUB_WORKSPACE/cfg/files/etc/uci-defaults/zzzz-carbon-theme" files/etc/uci-defaults/
+          chmod +x files/etc/uci-defaults/zzzz-carbon-theme
 
       - name: 更新并安装 feeds
         run: |
@@ -147,7 +153,11 @@ jobs:
             luci-app-vantage-tailscale luci-app-vantage-traffic luci-app-vantage-updater; do
             [ -e "package/feeds/vantage/$p" ] || { echo "::error::Vantage feed 缺少源码包: $p"; exit 1; }
           done
-          echo "[OK] feeds 与 Vantage 6 个源码目录已就位（语言包由 defconfig 校验）"
+          [ -e "package/feeds/carbon/luci-theme-carbon" ] || { echo "::error::Carbon feed 缺少源码包: luci-theme-carbon"; exit 1; }
+          for p in luci-theme-maofan luci-app-maofan maofan-data maofan-stun; do
+            [ -e "package/feeds/maofan/$p" ] || { echo "::error::MaoFan feed 缺少源码包: $p"; exit 1; }
+          done
+          echo "[OK] feeds 与 Vantage 6 个源码目录、Carbon 主题、MaoFan 4 个包已就位（语言包由 defconfig 校验）"
 
       - name: 记录 Vantage 主题版本
         id: vantage
@@ -163,6 +173,36 @@ jobs:
           echo "VANTAGE_SHA=${sha}" >> "$GITHUB_ENV"
           echo "VANTAGE_SHORT=${short}" >> "$GITHUB_ENV"
           echo "[i] Vantage 主题: ${VANTAGE_GH_REPO}@${short} (${date}) ${msg}"
+
+      - name: 记录 Carbon 主题版本
+        id: carbon
+        run: |
+          set -euo pipefail
+          cd "$BUILD_DIR/repo/feeds/carbon"
+          sha=$(git rev-parse HEAD)
+          short=$(git rev-parse --short HEAD)
+          date=$(git log -1 --pretty='%cs')
+          msg=$(git log -1 --pretty='%s')
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "short=${short}" >> "$GITHUB_OUTPUT"
+          echo "CARBON_SHA=${sha}" >> "$GITHUB_ENV"
+          echo "CARBON_SHORT=${short}" >> "$GITHUB_ENV"
+          echo "[i] Carbon 主题: ${CARBON_GH_REPO}@${short} (${date}) ${msg}"
+
+      - name: 记录 MaoFan 主题版本
+        id: maofan
+        run: |
+          set -euo pipefail
+          cd "$BUILD_DIR/repo/feeds/maofan"
+          sha=$(git rev-parse HEAD)
+          short=$(git rev-parse --short HEAD)
+          date=$(git log -1 --pretty='%cs')
+          msg=$(git log -1 --pretty='%s')
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "short=${short}" >> "$GITHUB_OUTPUT"
+          echo "MAOFAN_SHA=${sha}" >> "$GITHUB_ENV"
+          echo "MAOFAN_SHORT=${short}" >> "$GITHUB_ENV"
+          echo "[i] MaoFan 主题: ${MAOFAN_GH_REPO}@${short} (${date}) ${msg}"
 
       - name: 写入机型配置
         run: |
@@ -220,12 +260,12 @@ jobs:
           themes=$(grep -oP '^CONFIG_PACKAGE_\Kluci-theme-[a-z0-9.-]+(?==y)' .config | sort -u || true)
           echo "$themes" | tr '\n' ' '; echo
           # luci-theme-bootstrap 为上游 luci -> luci-light 的强制依赖，会随固件保留但非默认
-          expected=$(printf '%s\n' luci-theme-bootstrap luci-theme-design luci-theme-vantage | sort -u)
+          expected=$(printf '%s\n' luci-theme-bootstrap luci-theme-carbon luci-theme-design luci-theme-maofan luci-theme-vantage | sort -u)
           if [ "$themes" != "$expected" ]; then
-            echo "::error::期望主题为 Vantage（默认）/ Design（预留）/ Bootstrap（上游 luci 强制依赖），实际为: $(echo "$themes" | tr '\n' ' ')"
+            echo "::error::期望主题为 Carbon（默认）/ Design、Vantage、MaoFan（预留）/ Bootstrap（上游 luci 强制依赖），实际为: $(echo "$themes" | tr '\n' ' ')"
             rc=1
           else
-            echo "[OK] 主题校验通过；首启由 zzzz-vantage-theme 固定为 Vantage"
+            echo "[OK] 主题校验通过；首启由 zzzz-carbon-theme 固定为 Carbon"
           fi
           echo "=== 已选中包总数: $(grep -c '^CONFIG_PACKAGE_.*=y' .config) ==="
           exit $rc
@@ -288,6 +328,12 @@ jobs:
           VANTAGE_GH_REPO: ${{ env.VANTAGE_GH_REPO }}
           VANTAGE_SHA: ${{ steps.vantage.outputs.sha }}
           VANTAGE_SHORT: ${{ steps.vantage.outputs.short }}
+          CARBON_GH_REPO: ${{ env.CARBON_GH_REPO }}
+          CARBON_SHA: ${{ steps.carbon.outputs.sha }}
+          CARBON_SHORT: ${{ steps.carbon.outputs.short }}
+          MAOFAN_GH_REPO: ${{ env.MAOFAN_GH_REPO }}
+          MAOFAN_SHA: ${{ steps.maofan.outputs.sha }}
+          MAOFAN_SHORT: ${{ steps.maofan.outputs.short }}
           NOTES_PATH: /mnt/wrt/repo/release-notes.md
           CHANGELOG_PATH: ${{ github.workspace }}/cfg/CHANGELOG.md
           LAST_BUILT_PATH: ${{ github.workspace }}/cfg/config/last-built.json

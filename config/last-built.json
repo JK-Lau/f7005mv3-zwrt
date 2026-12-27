@@ -1,8 +1,12 @@
 {
-  "upstream_sha": "f12059ad47530a5c5143e840709e780cfb5a37b4",
-  "upstream_short": "f12059a",
+  "upstream_sha": "c8f9570536e7705602ce6d0833e222b63999298b",
+  "upstream_short": "c8f9570",
   "vantage_sha": "ddccdf3108eebf44edc9e320734b8a24f5a98160",
   "vantage_short": "ddccdf3",
-  "built_at": "2026-12-26T07:05:08+08:00",
-  "version": "SNAPSHOT-f12059a-261226-0519"
+  "carbon_sha": "987f0169eb28cbf012a02092b8452e33ac9b3612",
+  "carbon_short": "987f0169",
+  "maofan_sha": "c9e3261bfbc8ed05192b81d4aec982d86a3dfea9",
+  "maofan_short": "c9e3261b",
+  "built_at": "2026-12-24T18:31:36+08:00",
+  "version": "SNAPSHOT-c8f9570-261224-1727"
 }
