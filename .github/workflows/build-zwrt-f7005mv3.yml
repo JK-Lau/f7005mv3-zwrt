@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: 'fxfall/ZWRT 版本（next = 最新源码；也可填分支/标签/Commit SHA）'
+        description: 'fxfall/ZWRT 版本（master = 最新源码；也可填分支/标签/Commit SHA）'
         type: string
-        default: 'next'
+        default: 'master'
         required: true
       create_release:
         description: '编译成功后发行 GitHub Release'
@@ -95,7 +95,7 @@ jobs:
           git clone --depth=1 --filter=blob:none \
             "https://github.com/${UPSTREAM_REPO}.git" "$BUILD_DIR/repo"
           cd "$BUILD_DIR/repo"
-          ref="${{ inputs.upstream_ref || 'next' }}"
+          ref="${{ inputs.upstream_ref || 'master' }}"
           if [ -n "$ref" ] && [ "$ref" != "HEAD" ]; then
             git fetch --depth=1 origin "$ref" || { echo "::error::无法获取上游 ref: $ref"; exit 1; }
             git checkout --detach FETCH_HEAD
