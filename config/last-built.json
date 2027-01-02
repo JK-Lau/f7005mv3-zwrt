@@ -1,12 +1,12 @@
 {
-  "upstream_sha": "b3e4a5ecdeec912177ce6dc10c2aa6466f36334f",
-  "upstream_short": "b3e4a5e",
-  "vantage_sha": "827bb96845c11790acfebdf3cdd0a94e86cf08ec",
-  "vantage_short": "827bb96",
-  "carbon_sha": "987f0169eb28cbf012a02092b8452e33ac9b3612",
-  "carbon_short": "987f016",
-  "maofan_sha": "c9e3261bfbc8ed05192b81d4aec982d86a3dfea9",
-  "maofan_short": "c9e3261",
-  "built_at": "2026-12-28T01:17:40+08:00",
-  "version": "SNAPSHOT-b3e4a5e-261227-2316"
+  "upstream_sha": "88db977a6ad025b1a88648eeb34a0d26406b220f",
+  "upstream_short": "88db977",
+  "vantage_sha": "c086f5180d45d85df304327886ebf9faf26d578f",
+  "vantage_short": "c086f51",
+  "carbon_sha": "805c26bee28e42a3916072cd05ba140df5368d5c",
+  "carbon_short": "805c26b",
+  "maofan_sha": "81dc08a8549209b0333bfa420e911fee662fccf5",
+  "maofan_short": "81dc08a",
+  "built_at": "2027-01-02T11:37:49+08:00",
+  "version": "SNAPSHOT-88db977-270102-1031"
 }
